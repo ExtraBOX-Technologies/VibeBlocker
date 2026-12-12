@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: a pretend phone line that delivers incoming calls through Android's own call
+     handling, so screening can be tested on a phone that real calls cannot reach. It runs in its own
+     process so that the app's process can be stopped to time screening from a cold start, and
+     works before the first unlock after a restart, to show what screening does then. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <service
+            android:name=".testcall.TestCallService"
+            android:exported="true"
+            android:directBootAware="true"
+            android:process=":testline"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
+
+        <!-- DUMP is held by adb's shell and by no ordinary app, so only a computer connected over
+             USB can ring the test line. -->
+        <receiver
+            android:name=".testcall.TestCallReceiver"
+            android:exported="true"
+            android:directBootAware="true"
+            android:process=":testline"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>
