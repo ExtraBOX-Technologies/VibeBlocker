@@ -20,8 +20,10 @@ class DecisionTest {
         number: String?,
         silenceUnknownCallers: Boolean = false,
         isEmergency: Boolean = false,
+        screeningOn: Boolean = true,
     ): Verdict {
         return decide(
+            screeningOn = screeningOn,
             number = number,
             isWithheld = number == null,
             isEmergency = isEmergency,
@@ -60,6 +62,20 @@ class DecisionTest {
     }
 
     @Test
+    fun letsEveryCallThroughWhileScreeningIsOff() {
+        assertEquals(Verdict.LET_THROUGH, verdictFor("+27000000001", screeningOn = false))
+        assertEquals(Verdict.LET_THROUGH, verdictFor("+27000912345", screeningOn = false))
+        assertEquals(
+            Verdict.LET_THROUGH,
+            verdictFor("+27000000099", silenceUnknownCallers = true, screeningOn = false),
+        )
+        assertEquals(
+            Verdict.LET_THROUGH,
+            verdictFor(null, silenceUnknownCallers = true, screeningOn = false),
+        )
+    }
+
+    @Test
     fun neverSilencesAContactForBeingUnknown() {
         assertEquals(Verdict.LET_THROUGH, verdictFor("+27000000077", silenceUnknownCallers = true))
     }
@@ -68,6 +84,7 @@ class DecisionTest {
     fun asksContactsAboutACallerWhoseNumberCannotBeRead() {
         fun verdict(isContact: Boolean): Verdict {
             return decide(
+                screeningOn = true,
                 number = null,
                 isWithheld = false,
                 isEmergency = false,
@@ -93,6 +110,7 @@ class DecisionTest {
     @Test
     fun saysWhichLineDecided() {
         val decision = decide(
+            screeningOn = true,
             number = "+27000912345",
             isWithheld = false,
             isEmergency = false,

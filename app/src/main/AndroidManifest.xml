@@ -4,6 +4,9 @@
     <!-- Only to tell contacts from unknown callers when "Silence unknown callers" is on. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- A notification each time a call is rejected or silenced. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".VibeBlockerApp"
         android:allowBackup="false"
@@ -27,7 +30,7 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".ui.LogActivity"
+            android:name=".ui.SettingsActivity"
             android:exported="false" />
 
         <service

@@ -13,6 +13,7 @@ import tech.extrabox.vibeblocker.list.ListRepository
 import tech.extrabox.vibeblocker.screening.PhoneNumbers
 import tech.extrabox.vibeblocker.screening.ScreeningLog
 import tech.extrabox.vibeblocker.storage.FolderListStore
+import tech.extrabox.vibeblocker.ui.BlockNotifier
 
 class VibeBlockerApp : Application() {
 
@@ -36,6 +37,8 @@ class VibeBlockerApp : Application() {
         ScreeningLog(File(storage.filesDir, LOG_FILE))
     }
 
+    internal val blockNotifier: BlockNotifier by lazy { BlockNotifier(this) }
+
     internal val phoneNumbers: PhoneNumbers by lazy {
         PhoneNumbers(getSystemService(TelephonyManager::class.java))
     }
@@ -46,6 +49,11 @@ class VibeBlockerApp : Application() {
     internal var folderUri: Uri?
         get() = settings.getString(KEY_FOLDER_URI, null)?.let(Uri::parse)
         set(value) = settings.edit().putString(KEY_FOLDER_URI, value?.toString()).apply()
+
+    /** The main switch. Off, every call rings, whatever the list says. */
+    internal var screeningOn: Boolean
+        get() = settings.getBoolean(KEY_SCREENING_ON, true)
+        set(value) = settings.edit().putBoolean(KEY_SCREENING_ON, value).apply()
 
     internal var silenceUnknownCallers: Boolean
         get() = settings.getBoolean(KEY_SILENCE_UNKNOWN, false)
@@ -58,6 +66,7 @@ class VibeBlockerApp : Application() {
     companion object {
         private const val SETTINGS_FILE = "settings"
         private const val KEY_FOLDER_URI = "folder_uri"
+        private const val KEY_SCREENING_ON = "screening_on"
         private const val KEY_SILENCE_UNKNOWN = "silence_unknown_callers"
         private const val LOCAL_LIST_FILE = "list.txt"
         private const val LOG_FILE = "screening-log.tsv"

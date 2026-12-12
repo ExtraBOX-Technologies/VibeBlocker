@@ -11,6 +11,7 @@ internal enum class Verdict {
 }
 
 internal enum class Reason {
+    SCREENING_OFF,
     LISTED,
     UNKNOWN_CALLER,
     NOT_LISTED,
@@ -28,9 +29,10 @@ internal data class Decision(
 /**
  * [number] is the caller in `+27…` form, or null when withheld or not readable as a phone number
  * (a short code, say), which [isWithheld] tells apart. [isContact] is asked only when the answer
- * matters, since it costs a contacts lookup.
+ * matters, since it costs a contacts lookup. While [screeningOn] is false, every call rings.
  */
 internal fun decide(
+    screeningOn: Boolean,
     number: String?,
     isWithheld: Boolean,
     isEmergency: Boolean,
@@ -40,6 +42,7 @@ internal fun decide(
 ): Decision {
     val entry = number?.let(rules::match)
     return when {
+        !screeningOn -> Decision(verdict = Verdict.LET_THROUGH, reason = Reason.SCREENING_OFF)
         isEmergency -> Decision(verdict = Verdict.LET_THROUGH, reason = Reason.EMERGENCY)
         entry != null -> Decision(
             verdict = verdictFor(entry.action),

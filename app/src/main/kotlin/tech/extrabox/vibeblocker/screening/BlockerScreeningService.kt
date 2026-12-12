@@ -34,7 +34,10 @@ class BlockerScreeningService : CallScreeningService() {
                 matchedTarget = decision.entry?.target,
                 description = decision.entry?.description.orEmpty(),
             )
-            app.background.execute { app.screeningLog.record(entry) }
+            app.background.execute {
+                app.screeningLog.record(entry)
+                app.blockNotifier.notify(entry)
+            }
         }
     }
 
@@ -55,6 +58,7 @@ class BlockerScreeningService : CallScreeningService() {
         val raw = callerNumber(callDetails)
         val number = raw?.let(app.phoneNumbers::normalizeIncoming)
         return decide(
+            screeningOn = app.screeningOn,
             number = number,
             isWithheld = raw == null,
             isEmergency = raw != null && app.phoneNumbers.isEmergency(raw),

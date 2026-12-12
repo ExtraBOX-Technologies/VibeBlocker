@@ -6,24 +6,25 @@ import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
-import android.widget.EditText
-import android.widget.RadioGroup
+import android.widget.ListView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.time.Instant
-import java.time.LocalDate
 import tech.extrabox.vibeblocker.R
 import tech.extrabox.vibeblocker.VibeBlockerApp
 import tech.extrabox.vibeblocker.list.Action
-import tech.extrabox.vibeblocker.list.ImportResult
 import tech.extrabox.vibeblocker.list.ListEntry
-import tech.extrabox.vibeblocker.list.SyncStatus
-import tech.extrabox.vibeblocker.list.importNumbers
+import tech.extrabox.vibeblocker.screening.LogEntry
 
+/**
+ * The main switch, then what screening rejected or silenced, newest first, so a wrong block is easy
+ * to spot and undo. The list and the settings are one tap away at the bottom.
+ */
 class MainActivity : Activity() {
 
     private val app: VibeBlockerApp
@@ -32,293 +33,161 @@ class MainActivity : Activity() {
     private val roleManager: RoleManager
         get() = getSystemService(RoleManager::class.java)
 
-    private lateinit var roleStatus: TextView
-    private lateinit var roleButton: Button
-    private lateinit var listCount: TextView
-    private lateinit var folderStatus: TextView
-    private lateinit var pickFolder: Button
-    private lateinit var silenceUnknown: Switch
-    private lateinit var numberField: EditText
-    private lateinit var actionGroup: RadioGroup
-    private lateinit var descriptionField: EditText
+    private lateinit var screeningSwitch: Switch
+    private lateinit var screeningStatus: TextView
+    private lateinit var logEmpty: TextView
+    private lateinit var openList: Button
+    private lateinit var logAdapter: TwoLineAdapter<LogEntry>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        roleStatus = findViewById(R.id.role_status)
-        roleButton = findViewById(R.id.role_button)
-        listCount = findViewById(R.id.list_count)
-        folderStatus = findViewById(R.id.folder_status)
-        pickFolder = findViewById(R.id.pick_folder)
-        silenceUnknown = findViewById(R.id.silence_unknown)
-        numberField = findViewById(R.id.add_number)
-        actionGroup = findViewById(R.id.add_action)
-        descriptionField = findViewById(R.id.add_description)
+        screeningSwitch = findViewById(R.id.screening_switch)
+        screeningStatus = findViewById(R.id.screening_status)
+        logEmpty = findViewById(R.id.log_empty)
+        openList = findViewById(R.id.open_list)
 
-        roleButton.setOnClickListener { requestScreeningRole() }
-        pickFolder.setOnClickListener {
-            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQUEST_FOLDER)
+        logAdapter = TwoLineAdapter(
+            context = this,
+            firstLine = { entry -> logHeadline(this, entry) },
+            secondLine = { entry ->
+                listOf(formatTime(entry.time), logReason(this, entry))
+                    .filter { it.isNotEmpty() }
+                    .joinToString(separator = " · ")
+            },
+        )
+        val logView = findViewById<ListView>(R.id.log)
+        logView.adapter = logAdapter
+        logView.setOnItemClickListener { _, _, position, _ ->
+            offerActions(logAdapter.getItem(position))
         }
-        findViewById<Button>(R.id.view_list).setOnClickListener {
-            startActivity(Intent(this, ListActivity::class.java))
+
+        openList.setOnClickListener { startActivity(Intent(this, ListActivity::class.java)) }
+        findViewById<Button>(R.id.open_add).setOnClickListener {
+            showAddNumberDialog(this) { loadListCount() }
         }
-        findViewById<Button>(R.id.view_log).setOnClickListener {
-            startActivity(Intent(this, LogActivity::class.java))
+        findViewById<Button>(R.id.open_settings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<Button>(R.id.add_button).setOnClickListener { addFromForm() }
-        findViewById<Button>(R.id.import_button).setOnClickListener { pickImportFile() }
-        findViewById<Button>(R.id.export_button).setOnClickListener { pickExportFile() }
+
+        app.blockNotifier.createChannel()
+        if (savedInstanceState == null) {
+            askForNotifications()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        showRoleStatus()
-        silenceUnknown.setOnCheckedChangeListener(null)
-        silenceUnknown.isChecked = app.silenceUnknownCallers && hasContactsPermission()
-        silenceUnknown.setOnCheckedChangeListener { _, isChecked ->
-            onSilenceUnknownChanged(isChecked)
-        }
-        syncAndShowList()
+        showScreening()
+        loadLog()
+        loadListCount()
+        app.screeningLog.onRecorded = { runOnUiThread(::loadLog) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        app.screeningLog.onRecorded = null
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val uri = data?.data.takeIf { resultCode == RESULT_OK }
-        when (requestCode) {
-            REQUEST_ROLE -> showRoleStatus()
-            REQUEST_FOLDER -> uri?.let(::useFolder)
-            REQUEST_IMPORT -> uri?.let(::importFrom)
-            REQUEST_EXPORT -> uri?.let(::exportTo)
+        if (requestCode == REQUEST_ROLE) {
+            showScreening()
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_CONTACTS) {
-            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-            app.silenceUnknownCallers = granted
-            silenceUnknown.isChecked = granted
-            if (!granted) {
-                Toast.makeText(this, R.string.contacts_needed, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    private fun showRoleStatus() {
+    // On means two things: the setting is on, and Android has made VibeBlocker the caller ID and
+    // spam app in this profile. Turning the switch on asks for the role when it's missing.
+    private fun showScreening() {
         val available = roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)
         val held = available && roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
-        roleStatus.setText(
-            when {
-                !available -> R.string.role_unavailable
-                held -> R.string.role_held
-                else -> R.string.role_not_held
-            },
-        )
-        roleButton.visibility = if (available && !held) Button.VISIBLE else Button.GONE
-    }
-
-    private fun requestScreeningRole() {
-        val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
-        startActivityForResult(intent, REQUEST_ROLE)
-    }
-
-    private fun onSilenceUnknownChanged(isChecked: Boolean) {
-        when {
-            !isChecked -> app.silenceUnknownCallers = false
-            hasContactsPermission() -> app.silenceUnknownCallers = true
-            else -> requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS)
-        }
-    }
-
-    private fun hasContactsPermission(): Boolean {
-        val permission = checkSelfPermission(Manifest.permission.READ_CONTACTS)
-        return permission == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun syncAndShowList() {
-        app.background.execute {
-            val status = app.repository.sync()
-            val count = app.repository.rules().size
-            val folderName = app.folderStore()?.let { store ->
-                runCatching { store.folderName() }.getOrNull()
-            }
-            runOnUiThread { showList(count = count, status = status, folderName = folderName) }
-        }
-    }
-
-    private fun showList(count: Int, status: SyncStatus, folderName: String?) {
-        listCount.text = resources.getQuantityString(R.plurals.list_count, count, count)
-        val name = folderName ?: getString(R.string.folder_unnamed)
-        folderStatus.text = when (status) {
-            SyncStatus.NO_FOLDER -> getString(R.string.folder_none)
-            SyncStatus.SYNCED -> getString(R.string.folder_synced, name)
-            SyncStatus.FOLDER_UNAVAILABLE -> getString(R.string.folder_unavailable, name)
-        }
-        pickFolder.setText(
-            when (status) {
-                SyncStatus.NO_FOLDER -> R.string.pick_folder
-                else -> R.string.change_folder
-            },
-        )
-    }
-
-    private fun useFolder(treeUri: Uri) {
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        contentResolver.takePersistableUriPermission(treeUri, flags)
-        app.folderUri
-            ?.takeIf { it != treeUri }
-            ?.let { old ->
-                runCatching { contentResolver.releasePersistableUriPermission(old, flags) }
-            }
-        app.folderUri = treeUri
-        syncAndShowList()
-    }
-
-    private fun addFromForm() {
-        val input = numberField.text.toString().trim()
-        val target = targetFrom(input)
-        if (target != null) {
-            val entry = ListEntry(
-                date = Instant.now(),
-                action = selectedAction(),
-                target = target,
-                reporter = ListEntry.REPORTER_ME,
-                description = descriptionField.text.toString().trim(),
-            )
-            app.background.execute {
-                app.repository.add(listOf(entry))
-                runOnUiThread {
-                    val message = getString(R.string.added, target, actionLabel(this, entry.action))
-                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-                    numberField.text.clear()
-                    descriptionField.text.clear()
-                    syncAndShowList()
-                }
-            }
-        }
-    }
-
-    /** The list target for what was typed, or null after showing why it can't be one. */
-    private fun targetFrom(input: String): String? {
-        val compact = input.filterNot { it.isWhitespace() || it == '-' || it == '(' || it == ')' }
-        val isRange = compact.endsWith(ListEntry.RANGE_MARK)
-        val target = when {
-            isRange -> app.phoneNumbers.rangeTyped(compact)
-            else -> app.phoneNumbers.normalizeTyped(compact)
-        }
-        val error = when {
-            compact.isEmpty() -> R.string.error_empty
-            app.phoneNumbers.isEmergency(compact) -> R.string.error_emergency
-            isRange && target == null -> R.string.error_range
-            target == null -> R.string.error_not_number
+        screeningSwitch.setOnCheckedChangeListener(null)
+        screeningSwitch.isEnabled = available
+        screeningSwitch.isChecked = held && app.screeningOn
+        screeningSwitch.setOnCheckedChangeListener { _, isChecked -> onSwitchChanged(isChecked) }
+        val status = when {
+            !available -> R.string.role_unavailable
+            !held -> R.string.role_not_held
+            !app.screeningOn -> R.string.screening_off
             else -> null
         }
-        numberField.error = error?.let(::getString)
-        return target.takeIf { error == null }
+        screeningStatus.visibility = if (status == null) View.GONE else View.VISIBLE
+        status?.let(screeningStatus::setText)
     }
 
-    private fun selectedAction(): Action {
-        return when (actionGroup.checkedRadioButtonId) {
-            R.id.add_silence -> Action.SILENCE
-            R.id.add_allow -> Action.ALLOW
-            else -> Action.REJECT
-        }
-    }
-
-    private fun pickImportFile() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/*")
-        startActivityForResult(intent, REQUEST_IMPORT)
-    }
-
-    private fun importFrom(uri: Uri) {
-        app.background.execute {
-            val lines = runCatching {
-                contentResolver.openInputStream(uri)?.use { stream ->
-                    stream.readBytes().toString(Charsets.UTF_8).lines()
-                }
-            }.getOrNull()
-            val result = lines?.let {
-                importNumbers(
-                    lines = it,
-                    rules = app.repository.rules(),
-                    now = Instant.now(),
-                    description = getString(R.string.import_description),
-                    normalize = app.phoneNumbers::normalizeTyped,
-                    isEmergency = app.phoneNumbers::isEmergency,
-                )
-            }
-            result?.let { app.repository.add(it.entries) }
-            runOnUiThread { showImportResult(result) }
-        }
-    }
-
-    private fun showImportResult(result: ImportResult?) {
-        if (isFinishing || isDestroyed) {
-            return
-        }
-        if (result == null) {
-            Toast.makeText(this, R.string.file_failed, Toast.LENGTH_LONG).show()
+    private fun onSwitchChanged(isChecked: Boolean) {
+        app.screeningOn = isChecked
+        if (isChecked && !roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) {
+            val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+            startActivityForResult(intent, REQUEST_ROLE)
         } else {
-            val summary = getString(
-                R.string.import_summary,
-                result.entries.size,
-                result.alreadyListed,
-                result.notNumbers.size,
-                result.emergencyNumbers.size,
-            )
-            val examples = (result.notNumbers + result.emergencyNumbers).take(MAX_EXAMPLES)
-            val examplesText = examples.joinToString(separator = "\n")
-            val message = when {
-                examples.isEmpty() -> summary
-                else -> summary + getString(R.string.import_examples, examplesText)
-            }
-            AlertDialog.Builder(this)
-                .setTitle(R.string.import_title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-            syncAndShowList()
+            showScreening()
         }
     }
 
-    private fun pickExportFile() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/plain")
-            .putExtra(
-                Intent.EXTRA_TITLE,
-                getString(R.string.export_file_name, LocalDate.now().toString()),
-            )
-        startActivityForResult(intent, REQUEST_EXPORT)
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permission = Manifest.permission.POST_NOTIFICATIONS
+            if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(permission), REQUEST_NOTIFICATIONS)
+            }
+        }
     }
 
-    private fun exportTo(uri: Uri) {
+    private fun loadLog() {
         app.background.execute {
-            val written = runCatching {
-                val stream = requireNotNull(contentResolver.openOutputStream(uri, "wt")) {
-                    "No stream for $uri"
-                }
-                stream.use { it.write(app.repository.exportText().toByteArray(Charsets.UTF_8)) }
-            }.isSuccess
+            val entries = app.screeningLog.newestFirst()
             runOnUiThread {
-                val message = if (written) R.string.exported else R.string.file_failed
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                logAdapter.items = entries
+                logEmpty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
             }
         }
+    }
+
+    private fun loadListCount() {
+        app.background.execute {
+            app.repository.sync()
+            val count = app.repository.rules().size
+            runOnUiThread { openList.text = getString(R.string.open_list, count) }
+        }
+    }
+
+    private fun offerActions(entry: LogEntry) {
+        val number = entry.number
+        if (number == null || !ListEntry.isValidTarget(number)) {
+            Toast.makeText(this, R.string.log_withheld, Toast.LENGTH_SHORT).show()
+        } else {
+            val labels = arrayOf(getString(R.string.log_allow), getString(R.string.copy_number))
+            AlertDialog.Builder(this)
+                .setTitle(number)
+                .setItems(labels) { _, which ->
+                    when (which) {
+                        0 -> allow(number)
+                        else -> copyNumber(this, number)
+                    }
+                }
+                .show()
+        }
+    }
+
+    private fun allow(number: String) {
+        val entry = ListEntry(
+            date = Instant.now(),
+            action = Action.ALLOW,
+            target = number,
+            reporter = ListEntry.REPORTER_ME,
+            description = getString(R.string.log_allowed_description),
+        )
+        app.background.execute {
+            app.repository.add(listOf(entry))
+            runOnUiThread(::loadListCount)
+        }
+        val message = getString(R.string.added, number, actionLabel(this, Action.ALLOW))
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
         private const val REQUEST_ROLE = 1
-        private const val REQUEST_FOLDER = 2
-        private const val REQUEST_IMPORT = 3
-        private const val REQUEST_EXPORT = 4
-        private const val REQUEST_CONTACTS = 5
-        private const val MAX_EXAMPLES = 5
+        private const val REQUEST_NOTIFICATIONS = 2
     }
 }

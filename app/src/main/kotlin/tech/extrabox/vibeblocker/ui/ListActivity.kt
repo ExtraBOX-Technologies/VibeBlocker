@@ -2,21 +2,31 @@ package tech.extrabox.vibeblocker.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
+import android.widget.Toast
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Locale
 import tech.extrabox.vibeblocker.R
 import tech.extrabox.vibeblocker.VibeBlockerApp
 import tech.extrabox.vibeblocker.list.Action
+import tech.extrabox.vibeblocker.list.ImportResult
 import tech.extrabox.vibeblocker.list.ListEntry
+import tech.extrabox.vibeblocker.list.importNumbers
 
-/** Every number and range as it stands now, newest first, each changeable with a tap. */
+/**
+ * Every number and range as it stands now, newest first, each changeable with a tap. Numbers are
+ * added, imported and exported from here.
+ */
 class ListActivity : Activity() {
 
     private val app: VibeBlockerApp
@@ -53,11 +63,25 @@ class ListActivity : Activity() {
             offerChanges(adapter.getItem(position))
         }
         filter.addTextChangedListener(FilterWatcher { showFiltered() })
+        findViewById<Button>(R.id.list_add).setOnClickListener {
+            showAddNumberDialog(this) { load() }
+        }
+        findViewById<Button>(R.id.list_import).setOnClickListener { pickImportFile() }
+        findViewById<Button>(R.id.list_export).setOnClickListener { pickExportFile() }
     }
 
     override fun onResume() {
         super.onResume()
         load()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data.takeIf { resultCode == RESULT_OK }
+        when (requestCode) {
+            REQUEST_IMPORT -> uri?.let(::importFrom)
+            REQUEST_EXPORT -> uri?.let(::exportTo)
+        }
     }
 
     private fun load() {
@@ -112,6 +136,90 @@ class ListActivity : Activity() {
         }
     }
 
+    private fun pickImportFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/*")
+        startActivityForResult(intent, REQUEST_IMPORT)
+    }
+
+    private fun importFrom(uri: Uri) {
+        app.background.execute {
+            val lines = runCatching {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    stream.readBytes().toString(Charsets.UTF_8).lines()
+                }
+            }.getOrNull()
+            val result = lines?.let {
+                importNumbers(
+                    lines = it,
+                    rules = app.repository.rules(),
+                    now = Instant.now(),
+                    description = getString(R.string.import_description),
+                    normalize = app.phoneNumbers::normalizeTyped,
+                    isEmergency = app.phoneNumbers::isEmergency,
+                )
+            }
+            result?.let { app.repository.add(it.entries) }
+            runOnUiThread { showImportResult(result) }
+        }
+    }
+
+    private fun showImportResult(result: ImportResult?) {
+        if (isFinishing || isDestroyed) {
+            return
+        }
+        if (result == null) {
+            Toast.makeText(this, R.string.file_failed, Toast.LENGTH_LONG).show()
+        } else {
+            val summary = getString(
+                R.string.import_summary,
+                result.entries.size,
+                result.alreadyListed,
+                result.notNumbers.size,
+                result.emergencyNumbers.size,
+            )
+            val examples = (result.notNumbers + result.emergencyNumbers).take(MAX_EXAMPLES)
+            val examplesText = examples.joinToString(separator = "\n")
+            val message = when {
+                examples.isEmpty() -> summary
+                else -> summary + getString(R.string.import_examples, examplesText)
+            }
+            AlertDialog.Builder(this)
+                .setTitle(R.string.import_title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            load()
+        }
+    }
+
+    private fun pickExportFile() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/plain")
+            .putExtra(
+                Intent.EXTRA_TITLE,
+                getString(R.string.export_file_name, LocalDate.now().toString()),
+            )
+        startActivityForResult(intent, REQUEST_EXPORT)
+    }
+
+    private fun exportTo(uri: Uri) {
+        app.background.execute {
+            val written = runCatching {
+                val stream = requireNotNull(contentResolver.openOutputStream(uri, "wt")) {
+                    "No stream for $uri"
+                }
+                stream.use { it.write(app.repository.exportText().toByteArray(Charsets.UTF_8)) }
+            }.isSuccess
+            runOnUiThread {
+                val message = if (written) R.string.exported else R.string.file_failed
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private class FilterWatcher(private val onChange: () -> Unit) : TextWatcher {
         override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {
         }
@@ -122,5 +230,11 @@ class ListActivity : Activity() {
         override fun afterTextChanged(text: Editable?) {
             onChange()
         }
+    }
+
+    companion object {
+        private const val REQUEST_IMPORT = 1
+        private const val REQUEST_EXPORT = 2
+        private const val MAX_EXAMPLES = 5
     }
 }

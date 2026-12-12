@@ -54,6 +54,10 @@ internal data class LogEntry(
 /** What screening rejected or silenced, kept only on this phone, so a wrong block can be caught. */
 internal class ScreeningLog(private val file: File) {
 
+    /** Told after each new entry, on the thread that wrote it, so an open log can show it at once. */
+    @Volatile
+    var onRecorded: (() -> Unit)? = null
+
     @Synchronized
     fun record(entry: LogEntry) {
         file.appendText(entry.toLine() + "\n", Charsets.UTF_8)
@@ -61,6 +65,7 @@ internal class ScreeningLog(private val file: File) {
             val kept = file.readLines(Charsets.UTF_8).takeLast(KEEP_LINES)
             file.writeText(kept.joinToString(separator = "") { "$it\n" }, Charsets.UTF_8)
         }
+        onRecorded?.invoke()
     }
 
     @Synchronized

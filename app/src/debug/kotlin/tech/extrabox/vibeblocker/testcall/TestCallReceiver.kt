@@ -33,19 +33,21 @@ class TestCallReceiver : BroadcastReceiver() {
             .addSupportedUriScheme(PhoneAccount.SCHEME_TEL)
             .build()
         telecomManager.registerPhoneAccount(line)
-        if (telecomManager.getPhoneAccount(handle)?.isEnabled != true) {
-            val component = handle.componentName.flattenToString()
-            Log.w(TAG, "Line is off: adb shell telecom set-phone-account-enabled $component $LINE_ID 0")
-            return
-        }
         val number = intent.getStringExtra(EXTRA_NUMBER)
         val extras = Bundle()
         if (number != null) {
             val address = Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null)
             extras.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, address)
         }
-        telecomManager.addNewIncomingCall(handle, extras)
-        Log.i(TAG, "Ringing")
+        // Asking whether the line is on needs a phone-numbers permission on newer Android, so ring
+        // and let Telecom refuse a line that is still off.
+        try {
+            telecomManager.addNewIncomingCall(handle, extras)
+            Log.i(TAG, "Ringing")
+        } catch (exception: SecurityException) {
+            val component = handle.componentName.flattenToString()
+            Log.w(TAG, "Line is off: adb shell telecom set-phone-account-enabled $component $LINE_ID 0")
+        }
     }
 
     private companion object {

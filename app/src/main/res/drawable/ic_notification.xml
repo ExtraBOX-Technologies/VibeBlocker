@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's shield and receiver (branding/vibeblocker-icon-foreground.svg), cropped to the
+     art and drawn in one colour with slightly heavier lines, since the status bar shows only shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group
+        android:translateX="-27"
+        android:translateY="-28">
+        <path
+            android:pathData="M54,31 L73,38 L73,53 C73,66,65,74.5,54,79 C43,74.5,35,66,35,53 L35,38 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.2" />
+        <path
+            android:pathData="M47.1,50.6 A11,11,0,0,0,58.1,61.6"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:pathData="M47.1,50.6 L49.95,47.75"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="6.2" />
+        <path
+            android:pathData="M58.1,61.6 L60.95,58.75"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="6.2" />
+    </group>
+</vector>
