@@ -1,16 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same artwork as branding/vibeblocker-icon-foreground.svg: VibeCam's arc of rays over a block sign. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z"
-        android:strokeWidth="7"
+        android:pathData="M30.62,46.5L34.51,48.75"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
         android:strokeColor="#FFFFFF" />
     <path
-        android:pathData="M38.4,38.4L69.6,69.6"
+        android:pathData="M34.91,40.91L39.5,45.5"
         android:strokeLineCap="round"
-        android:strokeWidth="7"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M40.5,36.62L42.75,40.51"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M47.01,33.92L48.18,38.27"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M54,33L54,41.5"
+        android:strokeLineCap="round"
+        android:strokeWidth="3"
+        android:strokeColor="#C2C7FF" />
+    <path
+        android:pathData="M60.99,33.92L59.82,38.27"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M67.5,36.62L65.25,40.51"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M73.09,40.91L68.5,45.5"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M77.38,46.5L73.49,48.75"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <path
+        android:pathData="M45.16,51.16L62.84,68.84"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.4"
+        android:strokeColor="#C2C7FF" />
+    <path
+        android:pathData="M54,47.5a12.5,12.5 0,1 1,0 25a12.5,12.5 0,1 1,0 -25z"
+        android:strokeWidth="3.4"
         android:strokeColor="#FFFFFF" />
 </vector>
