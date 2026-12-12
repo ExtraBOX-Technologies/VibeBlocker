@@ -1,7 +1,6 @@
 # VibeBlocker icon
 
-VibeCam's arc of rays over a block sign: the same family as VibeCam, with the lens swapped for a
-ring crossed by a bar.
+A shield guarding a phone receiver, drawn in VibeCam's colours and line style.
 
 | File | Use |
 | --- | --- |

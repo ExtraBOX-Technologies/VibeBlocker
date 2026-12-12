@@ -4,16 +4,9 @@
   <defs><clipPath id="shape"><circle cx="54" cy="54" r="36"/></clipPath></defs>
   <g clip-path="url(#shape)">
     <rect width="108" height="108" fill="#1E1B3A"/>
-    <line x1="30.62" y1="46.5" x2="34.51" y2="48.75" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="34.91" y1="40.91" x2="39.5" y2="45.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="40.5" y1="36.62" x2="42.75" y2="40.51" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="47.01" y1="33.92" x2="48.18" y2="38.27" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="54" y1="33" x2="54" y2="41.5" stroke="#C2C7FF" stroke-width="3" stroke-linecap="round"/>
-    <line x1="60.99" y1="33.92" x2="59.82" y2="38.27" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="67.5" y1="36.62" x2="65.25" y2="40.51" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="73.09" y1="40.91" x2="68.5" y2="45.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="77.38" y1="46.5" x2="73.49" y2="48.75" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="45.16" y1="51.16" x2="62.84" y2="68.84" stroke="#C2C7FF" stroke-width="3.4" stroke-linecap="round"/>
-    <circle cx="54" cy="60" r="12.5" fill="none" stroke="#FFFFFF" stroke-width="3.4"/>
+    <path d="M54,31 L73,38 L73,53 C73,66 65,74.5 54,79 C43,74.5 35,66 35,53 L35,38 Z" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M47.1,50.6 A11,11 0 0,0 58.1,61.6" fill="none" stroke="#C2C7FF" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M47.1,50.6 L49.95,47.75" fill="none" stroke="#C2C7FF" stroke-width="5.75" stroke-linecap="round"/>
+    <path d="M58.1,61.6 L60.95,58.75" fill="none" stroke="#C2C7FF" stroke-width="5.75" stroke-linecap="round"/>
   </g>
 </svg>
