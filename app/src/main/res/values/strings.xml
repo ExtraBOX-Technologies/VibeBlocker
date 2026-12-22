@@ -10,15 +10,30 @@
     <string name="open_add">Add number</string>
     <string name="open_settings">Settings</string>
 
-    <string name="log_title">Rejected and silenced calls</string>
-    <string name="log_empty">No calls rejected or silenced yet.</string>
+    <string name="history_title">Call history</string>
+    <string name="history_empty">No calls yet.</string>
+    <string name="call_log_needed">Only calls VibeBlocker rejected or silenced are listed. To see every call here, allow it to read the call log.</string>
+    <string name="allow_call_log">Show all calls</string>
+    <string name="call_auto_blocked">Auto-blocked</string>
+    <string name="call_auto_silenced">Auto-silenced</string>
+    <string name="call_answered">Answered</string>
+    <string name="call_missed">Missed</string>
+    <string name="call_declined">Declined</string>
+    <string name="call_blocked">Blocked</string>
+    <string name="call_blocked_elsewhere">not by VibeBlocker</string>
+    <string name="call_outgoing">Outgoing</string>
+    <string name="now_blocked">now blocked</string>
+    <string name="now_silenced">now silenced</string>
+    <string name="now_allowed">now allowed</string>
+    <string name="block_number">Block this number</string>
+    <string name="silence_number">Silence this number</string>
+    <string name="unblock_number">Unblock this number</string>
+    <string name="from_history_description">From call history</string>
     <string name="log_rejected">Rejected</string>
     <string name="log_silenced">Silenced</string>
     <string name="log_withheld">Withheld number</string>
     <string name="log_unknown_caller">not in contacts</string>
     <string name="log_matched">matched %1$s</string>
-    <string name="log_allow">Allow this number from now on</string>
-    <string name="log_allowed_description">Allowed from the log</string>
 
     <string name="notification_channel">Blocked calls</string>
     <string name="notification_channel_description">A silent notification each time VibeBlocker rejects or silences a call.</string>

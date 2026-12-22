@@ -14,15 +14,16 @@ in-call screen are untouched.
   voicemail.
 - **Silence unknown callers** (off by default): silences everyone who isn't in your contacts.
 - **Add a number** by hand, for example after looking it up in another app.
-- Opens on a **log** of what it rejected or silenced, newest first, so a wrong block can be
-  spotted and undone with a tap.
+- Opens on your **call history**, newest first, showing which calls it blocked or silenced. Tap a
+  call to block, silence or unblock its number, or to copy it.
 - Shows a **silent notification** for each rejected or silenced call. The lock screen shows it
   without the number.
 - A **Blocking** switch at the top turns all of it off and on. Off, every call rings as normal.
 - **Imports** a plain list of numbers and **exports** the whole list.
 
-It asks for two permissions, both optional: **Contacts**, only for Silence unknown callers, and
-**Notifications**, for the notices above. It has no internet access.
+It asks for three permissions, all optional: **Call log**, to show your call history (without it,
+only the calls it rejected or silenced are listed), **Contacts**, only for Silence unknown callers,
+and **Notifications**, for the notices above. It has no internet access.
 
 Each Android profile keeps its own copy of the app's list, log and settings, and only a profile
 where VibeBlocker is the caller ID and spam app screens calls. In any other profile the app says

@@ -14,17 +14,19 @@ The debug build is called **VibeBlocker dev** and can sit beside the release bui
 
 | # | Do | Expect |
 |---|----|--------|
-| 1 | Open VibeBlocker dev and allow notifications. Turn on **Blocking** and pick VibeBlocker dev in Android's dialog. | The switch stays on and no line appears under it. |
-| 2 | Tap **Add number**, add the caller's number with **Reject**, then call from the caller. | The test phone never rings. The caller gets busy or voicemail. A silent notification says "Rejected" with the number. The call is at the top of VibeBlocker's main screen, and shows as blocked in the Phone app's history. |
+| 1 | Open VibeBlocker dev and allow the call log and notifications. Turn on **Blocking** and pick VibeBlocker dev in Android's dialog. | The switch stays on and no line appears under it. |
+| 2 | Tap **Add number**, add the caller's number with **Reject**, then call from the caller. | The test phone never rings. The caller gets busy or voicemail. A silent notification says "Rejected" with the number. The call is at the top of VibeBlocker's main screen as "Auto-blocked", and shows as blocked in the Phone app's history. |
 | 3 | On the test phone, call the caller. | The call goes through. Outgoing calls are never screened. |
 | 4 | Add a range covering the caller (its first digits followed by `*`, such as `+2782*`) with **Silence**, plus an **Allow** line for the caller's exact number. Call. | It rings normally: an exact line beats a range. |
 | 5 | Tap the caller's **Allow** line in **Your list** and pick **Silence from now on**. Call. | The screen lights up but there's no sound. Unanswered, the call goes to voicemail. |
-| 6 | Change the caller back to **Allow**. In **Settings**, turn on **Silence unknown callers** and allow contacts. Call from the caller, which isn't saved as a contact. | It rings silently. The log says "not in contacts". |
+| 6 | Change the caller back to **Allow**. In **Settings**, turn on **Silence unknown callers** and allow contacts. Call from the caller, which isn't saved as a contact. | It rings silently. The call history says "Auto-silenced" and "not in contacts". |
 | 7 | Save the caller as a contact, written the local way (`082…`, not `+27…`). Call again. | It rings normally. |
 | 8 | Try to add `112` and `10111`. | Both refused: "That's an emergency number". |
 | 9 | Restart the phone, then repeat test 2. | Still rejected. Nothing needs to run in the background. |
 | 10 | In **Settings**, tap **Pick folder** and choose a folder. Then, in **Your list**, tap **Export** and save to Downloads. | `vibeblocker.txt` appears in the folder, and the export holds the same lines, sorted. |
-| 11 | Change the caller to **Reject**, turn **Blocking** off, and call. Then turn **Blocking** back on and change the caller back to **Allow**. | While off, it rings normally, with no notification and nothing new on the main screen. |
+| 11 | Change the caller to **Reject**, turn **Blocking** off, and call. Then turn **Blocking** back on and change the caller back to **Allow**. | While off, it rings normally, with no notification, and the main screen lists it as a normal call. |
+| 12 | Let a call from the caller ring out, tap it on the main screen and pick **Block this number**. Call again, then tap that call and pick **Unblock this number**. Call once more. | The second call is "Auto-blocked". The third rings. |
+| 13 | Tap a call and pick **Copy number**, then paste into another app. | The number is pasted in `+27…` form. |
 
 **Speed, checked over USB:** Android waits for VibeBlocker's answer before ringing, and rings anyway
 after about 5 seconds. Read the screening time from `adb shell dumpsys telecom` for one call while
@@ -50,11 +52,11 @@ offer it for outgoing calls.
 1. In the sandbox profile, install VibeBlocker with Obtainium from this repo's GitHub releases.
 2. Check that **Settings → Apps → Default apps → Phone app** is GrapheneOS's Phone. If Truecaller were
    the default Phone app, it would keep screening calls alongside VibeBlocker.
-3. In VibeBlocker, allow notifications and turn on **Blocking** to take the caller ID and spam role.
+3. In VibeBlocker, allow the call log and notifications, and turn on **Blocking** to take the caller ID and spam role.
    Truecaller loses it in this profile but stays installed for number lookups.
 4. Pick a folder in **Settings**, then **Import** your real list from Proton Drive in **Your list**.
    Check the count (236, less any duplicates) and the "not read" lines.
-5. Repeat round 1's tests 2 to 8 and 11 on **each SIM** (carrier A and carrier B).
+5. Repeat round 1's tests 2 to 8 and 11 to 13 on **each SIM** (carrier A and carrier B).
 6. **Which profile screens:** switch to the Owner profile and call from a listed number. Note
    whether it is rejected. This settles the brief's assumption that only the profile in front
    screens calls. VibeBlocker in the Owner profile has its own, empty list and says "Off in this
@@ -73,4 +75,4 @@ offer it for outgoing calls.
 
 Leave it running with your list for seven days. Glance at each blocked-call notification as it
 comes, and each evening open VibeBlocker and check its main screen for anything that shouldn't be
-there. A wrong block can be undone by tapping it and picking **Allow this number from now on**.
+there. A wrong block can be undone by tapping it and picking **Unblock this number**.

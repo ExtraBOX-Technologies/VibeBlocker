@@ -23,6 +23,12 @@ internal class PhoneNumbers(private val telephonyManager: TelephonyManager) {
         return normalize(raw = raw, country = networkCountry())
     }
 
+    /** For a past call: [country] is where the phone was at the time, as the call log noted it. */
+    fun normalizeLogged(raw: String, country: String?): String? {
+        val then = country?.ifEmpty { null }?.uppercase(Locale.ROOT)
+        return normalize(raw = raw, country = then ?: networkCountry())
+    }
+
     fun rangeTyped(input: String): String? {
         return rangeTarget(input = input, nationalPrefixCode = CALLING_CODES[homeCountry()])
     }

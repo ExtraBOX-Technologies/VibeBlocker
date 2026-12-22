@@ -12,6 +12,7 @@ import tech.extrabox.vibeblocker.list.FileListStore
 import tech.extrabox.vibeblocker.list.ListRepository
 import tech.extrabox.vibeblocker.screening.PhoneNumbers
 import tech.extrabox.vibeblocker.screening.ScreeningLog
+import tech.extrabox.vibeblocker.storage.CallLogReader
 import tech.extrabox.vibeblocker.storage.FolderListStore
 import tech.extrabox.vibeblocker.ui.BlockNotifier
 
@@ -41,6 +42,10 @@ class VibeBlockerApp : Application() {
 
     internal val phoneNumbers: PhoneNumbers by lazy {
         PhoneNumbers(getSystemService(TelephonyManager::class.java))
+    }
+
+    internal val callLog: CallLogReader by lazy {
+        CallLogReader(context = this, phoneNumbers = phoneNumbers)
     }
 
     /** One thread for all list and file work, so writes never interleave. */

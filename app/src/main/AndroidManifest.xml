@@ -4,6 +4,9 @@
     <!-- Only to tell contacts from unknown callers when "Silence unknown callers" is on. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
+    <!-- Shows every call on the main screen, so a number can be blocked from there. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+
     <!-- A notification each time a call is rejected or silenced. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

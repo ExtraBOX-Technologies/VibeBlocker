@@ -57,7 +57,7 @@ internal fun decide(
     }
 }
 
-private fun verdictFor(action: Action): Verdict {
+internal fun verdictFor(action: Action): Verdict {
     return when (action) {
         Action.REJECT -> Verdict.REJECT
         Action.SILENCE -> Verdict.SILENCE
