@@ -1,87 +1,105 @@
 package tech.extrabox.vibeblocker.ui
 
-import android.app.Activity
-import android.app.AlertDialog
-import android.view.View
-import android.view.WindowManager
-import android.widget.EditText
-import android.widget.RadioGroup
-import android.widget.Toast
-import java.time.Instant
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import tech.extrabox.vibeblocker.R
-import tech.extrabox.vibeblocker.VibeBlockerApp
 import tech.extrabox.vibeblocker.list.Action
-import tech.extrabox.vibeblocker.list.ListEntry
 
-/**
- * The "Add a number" form, from the main screen or the list. It stays open until what was typed
- * can go on the list, and calls [onAdded] once it has.
- */
-internal fun showAddNumberDialog(activity: Activity, onAdded: () -> Unit) {
-    val app = VibeBlockerApp.from(activity)
-    val form = View.inflate(activity, R.layout.dialog_add_number, null)
-    val numberField = form.findViewById<EditText>(R.id.add_number)
-    val actionGroup = form.findViewById<RadioGroup>(R.id.add_action)
-    val descriptionField = form.findViewById<EditText>(R.id.add_description)
-    val dialog = AlertDialog.Builder(activity)
-        .setTitle(R.string.add_title)
-        .setView(form)
-        .setPositiveButton(R.string.add_button, null)
-        .setNegativeButton(android.R.string.cancel, null)
-        .create()
-    dialog.setOnShowListener {
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val target = targetFrom(app = app, field = numberField)
-            if (target != null) {
-                val entry = ListEntry(
-                    date = Instant.now(),
-                    action = actionFrom(actionGroup),
-                    target = target,
-                    reporter = ListEntry.REPORTER_ME,
-                    description = descriptionField.text.toString().trim(),
-                )
-                dialog.dismiss()
-                app.background.execute {
-                    app.repository.add(listOf(entry))
-                    activity.runOnUiThread {
-                        val action = actionLabel(app, entry.action)
-                        val message = app.getString(R.string.added, target, action)
-                        Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
-                        onAdded()
-                    }
-                }
+/** The "Add a number" form. It stays open until what was typed can go on the list. */
+@Composable
+internal fun AddNumberDialog(model: AppViewModel, onClose: () -> Unit) {
+    val context = LocalContext.current
+    var number by rememberSaveable { mutableStateOf("") }
+    var action by rememberSaveable { mutableStateOf(Action.REJECT) }
+    var description by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<Int?>(null) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+
+    val onAdd = {
+        when (val typed = model.checkTyped(number)) {
+            is TypedNumber.Refused -> error = typed.message
+            is TypedNumber.Target -> {
+                model.addTyped(typed.target, action, description.trim())
+                onClose()
             }
         }
     }
-    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-    dialog.show()
-    numberField.requestFocus()
-}
-
-/** The list target for what was typed in [field], or null after showing there why it can't be. */
-private fun targetFrom(app: VibeBlockerApp, field: EditText): String? {
-    val input = field.text.toString().trim()
-    val compact = input.filterNot { it.isWhitespace() || it == '-' || it == '(' || it == ')' }
-    val isRange = compact.endsWith(ListEntry.RANGE_MARK)
-    val target = when {
-        isRange -> app.phoneNumbers.rangeTyped(compact)
-        else -> app.phoneNumbers.normalizeTyped(compact)
-    }
-    val error = when {
-        compact.isEmpty() -> R.string.error_empty
-        app.phoneNumbers.isEmergency(compact) -> R.string.error_emergency
-        isRange && target == null -> R.string.error_range
-        target == null -> R.string.error_not_number
-        else -> null
-    }
-    field.error = error?.let(app::getString)
-    return target.takeIf { error == null }
-}
-
-private fun actionFrom(group: RadioGroup): Action {
-    return when (group.checkedRadioButtonId) {
-        R.id.add_silence -> Action.SILENCE
-        R.id.add_allow -> Action.ALLOW
-        else -> Action.REJECT
-    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.add_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextField(
+                    number,
+                    {
+                        number = it
+                        error = null
+                    },
+                    Modifier.fillMaxWidth().focusRequester(focus),
+                    singleLine = true,
+                    isError = error != null,
+                    placeholder = { Text(stringResource(R.string.add_number_hint)) },
+                    supportingText = error?.let { { Text(stringResource(it)) } },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Next,
+                    ),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (option in Action.entries) {
+                        FilterChip(
+                            selected = option == action,
+                            onClick = { action = option },
+                            label = { Text(actionLabel(context, option)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        )
+                    }
+                }
+                TextField(
+                    description,
+                    { description = it },
+                    Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.add_description_hint)) },
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                )
+            }
+        },
+        confirmButton = { TextButton(onAdd) { Text(stringResource(R.string.add_button)) } },
+        dismissButton = {
+            TextButton(onClose) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
 }

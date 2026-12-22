@@ -34,9 +34,13 @@ internal fun logReason(context: Context, entry: LogEntry): String {
         .joinToString(separator = " · ")
 }
 
-/** A call in the history, such as "Auto-blocked · +27…" or "Missed · Mum". */
-internal fun callHeadline(context: Context, call: HistoryCall): String {
-    val label = when (call.verdict) {
+/** Who called, or was called: a name, a number, or "Withheld number". */
+internal fun callerName(context: Context, call: HistoryCall): String {
+    return call.name ?: call.number ?: context.getString(R.string.log_withheld)
+}
+
+private fun callLabel(call: HistoryCall): Int {
+    return when (call.verdict) {
         Verdict.REJECT -> R.string.call_auto_blocked
         Verdict.SILENCE -> R.string.call_auto_silenced
         Verdict.LET_THROUGH -> when (call.kind) {
@@ -47,13 +51,11 @@ internal fun callHeadline(context: Context, call: HistoryCall): String {
             CallKind.OUTGOING -> R.string.call_outgoing
         }
     }
-    val caller = call.name ?: call.number ?: context.getString(R.string.log_withheld)
-    return context.getString(R.string.list_line, context.getString(label), caller)
 }
 
 /**
- * When the call came and why it was blocked, and what [action] the list now holds for the number
- * if that differs from what happened then.
+ * What happened to the call, when and why, and what [action] the list now holds for the number if
+ * that differs from what happened then.
  */
 internal fun callDetails(context: Context, call: HistoryCall, action: Action?): String {
     val blockedElsewhere = call.kind == CallKind.BLOCKED && call.screening == null
@@ -64,7 +66,8 @@ internal fun callDetails(context: Context, call: HistoryCall, action: Action?): 
         null -> ""
     }
     val parts = listOf(
-        formatTime(call.time),
+        context.getString(callLabel(call)),
+        formatClock(call.time),
         call.number?.takeIf { call.name != null }.orEmpty(),
         call.screening?.let { logReason(context, it) }.orEmpty(),
         if (blockedElsewhere) context.getString(R.string.call_blocked_elsewhere) else "",

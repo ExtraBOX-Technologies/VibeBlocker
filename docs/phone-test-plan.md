@@ -15,7 +15,7 @@ The debug build is called **VibeBlocker dev** and can sit beside the release bui
 | # | Do | Expect |
 |---|----|--------|
 | 1 | Open VibeBlocker dev and allow the call log and notifications. Turn on **Blocking** and pick VibeBlocker dev in Android's dialog. | The switch stays on and no line appears under it. |
-| 2 | Tap **Add number**, add the caller's number with **Reject**, then call from the caller. | The test phone never rings. The caller gets busy or voicemail. A silent notification says "Rejected" with the number. The call is at the top of VibeBlocker's main screen as "Auto-blocked", and shows as blocked in the Phone app's history. |
+| 2 | Tap **+**, add the caller's number with **Reject**, then call from the caller. | The test phone never rings. The caller gets busy or voicemail. A silent notification says "Rejected" with the number. The call is at the top of VibeBlocker's main screen as "Auto-blocked", and shows as blocked in the Phone app's history. |
 | 3 | On the test phone, call the caller. | The call goes through. Outgoing calls are never screened. |
 | 4 | Add a range covering the caller (its first digits followed by `*`, such as `+2782*`) with **Silence**, plus an **Allow** line for the caller's exact number. Call. | It rings normally: an exact line beats a range. |
 | 5 | Tap the caller's **Allow** line in **Your list** and pick **Silence from now on**. Call. | The screen lights up but there's no sound. Unanswered, the call goes to voicemail. |

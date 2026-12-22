@@ -1,26 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VibeBlocker" parent="@android:style/Theme.DeviceDefault.DayNight">
-        <item name="android:windowActionBar">false</item>
-        <item name="android:windowNoTitle">true</item>
-    </style>
-
-    <style name="ScreenTitle">
-        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault.Large</item>
-        <item name="android:textSize">28sp</item>
-        <item name="android:paddingTop">16dp</item>
-        <item name="android:paddingBottom">8dp</item>
-    </style>
-
-    <style name="SectionTitle">
-        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault.Medium</item>
-        <item name="android:textColor">?android:attr/colorAccent</item>
-        <item name="android:paddingTop">24dp</item>
-        <item name="android:paddingBottom">4dp</item>
-    </style>
-
-    <style name="Body">
-        <item name="android:textAppearance">@android:style/TextAppearance.DeviceDefault.Small</item>
-        <item name="android:paddingBottom">8dp</item>
+    <!-- Only what shows before the first screen is drawn; the rest is in ui/Theme.kt. -->
+    <style name="Theme.VibeBlocker" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

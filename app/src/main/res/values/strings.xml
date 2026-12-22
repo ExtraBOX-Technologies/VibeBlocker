@@ -6,12 +6,14 @@
     <string name="screening_off">Off. Every call rings as normal.</string>
     <string name="role_not_held">Off in this profile. VibeBlocker isn\'t its caller ID and spam app yet: turn on Blocking to choose it.</string>
     <string name="role_unavailable">This phone offers no caller ID and spam app role, so VibeBlocker can\'t screen calls here.</string>
-    <string name="open_list">Your list (%1$d)</string>
+    <string name="tab_calls">Calls</string>
     <string name="open_add">Add number</string>
-    <string name="open_settings">Settings</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
 
     <string name="history_title">Call history</string>
-    <string name="history_empty">No calls yet.</string>
+    <string name="history_empty">No calls yet</string>
+    <string name="history_empty_detail">Calls show up here as they come in. Tap one to block its number.</string>
     <string name="call_log_needed">Only calls VibeBlocker rejected or silenced are listed. To see every call here, allow it to read the call log.</string>
     <string name="allow_call_log">Show all calls</string>
     <string name="call_auto_blocked">Auto-blocked</string>
@@ -40,12 +42,17 @@
     <string name="notification_rejected_public">Call rejected</string>
     <string name="notification_silenced_public">Call silenced</string>
 
+    <string name="list_title">Your list</string>
     <plurals name="list_count">
         <item quantity="one">%d number or range</item>
         <item quantity="other">%d numbers and ranges</item>
     </plurals>
     <string name="list_filter_hint">Find a number or description</string>
-    <string name="list_empty">Nothing on the list yet.</string>
+    <string name="list_empty">Nothing on the list yet</string>
+    <string name="list_empty_detail">Add a number, import a list, or block one from your calls.</string>
+    <string name="list_nothing_found">Nothing found</string>
+    <string name="list_nothing_found_detail">Try part of the number or the description.</string>
+    <string name="clear">Clear</string>
     <string name="list_line">%1$s · %2$s</string>
     <string name="copy_number">Copy number</string>
     <string name="change_to">%1$s from now on</string>
