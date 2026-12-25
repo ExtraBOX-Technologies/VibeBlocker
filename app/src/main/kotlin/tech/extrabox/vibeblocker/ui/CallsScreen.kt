@@ -26,17 +26,13 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,11 +56,10 @@ import tech.extrabox.vibeblocker.screening.Verdict
  * or silenced. Tapping one blocks, silences or unblocks its number, or copies it.
  */
 @Composable
-internal fun CallsScreen(model: AppViewModel, onAdd: () -> Unit) {
+internal fun CallsScreen(model: AppViewModel, onAdd: () -> Unit, onSelect: (HistoryRow) -> Unit) {
     val context = LocalContext.current
     val history = model.history
     val days = remember(history) { history.orEmpty().groupBy { dayOf(it.call) } }
-    var chosen by remember { mutableStateOf<HistoryRow?>(null) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding()) {
         item("title") { ScreenTitle(stringResource(R.string.history_title), onAdd) }
@@ -84,12 +79,11 @@ internal fun CallsScreen(model: AppViewModel, onAdd: () -> Unit) {
             item(day.toString()) { SectionTitle(dayTitle(context, day)) }
             itemsIndexed(rows) { index, row ->
                 CardSlice(isFirst = index == 0, isLast = index == rows.lastIndex) {
-                    CallRow(row, onClick = { chosen = row }.takeIf { row.call.number != null })
+                    CallRow(row, onClick = { onSelect(row) }.takeIf { row.call.number != null })
                 }
             }
         }
     }
-    chosen?.let { row -> CallSheet(model, row, onClose = { chosen = null }) }
 }
 
 @Composable
@@ -211,34 +205,25 @@ internal fun actionIcon(action: Action): ImageVector {
 }
 
 @Composable
-private fun CallSheet(model: AppViewModel, row: HistoryRow, onClose: () -> Unit) {
+internal fun CallActions(model: AppViewModel, row: HistoryRow, onClose: () -> Unit) {
     val context = LocalContext.current
-    val number = row.call.number.orEmpty()
-    ActionSheet(
+    val number = row.call.number ?: return
+    NumberActionDialog(
+        number = number,
         title = callerName(context, row.call),
         detail = callDetails(context, row.call, row.listed?.action),
-        onClose = onClose,
-    ) {
-        for (action in model.actionsFor(row)) {
+        actions = model.actionsFor(row),
+        labelFor = { action ->
             val label = when (action) {
                 Action.REJECT -> R.string.block_number
                 Action.SILENCE -> R.string.silence_number
                 Action.ALLOW -> R.string.unblock_number
             }
-            ListRow(stringResource(label), icon = actionIcon(action), onClick = {
-                onClose()
-                model.putFromHistory(number, action)
-            })
-        }
-        ListRow(
-            stringResource(R.string.copy_number),
-            icon = Icons.Rounded.ContentCopy,
-            onClick = {
-                onClose()
-                copyNumber(context, number)
-            },
-        )
-    }
+            stringResource(label)
+        },
+        onAction = { model.putFromHistory(number, it) },
+        onClose = onClose,
+    )
 }
 
 private fun dayOf(call: HistoryCall): LocalDate {

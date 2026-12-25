@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Search
@@ -57,12 +56,11 @@ import tech.extrabox.vibeblocker.list.ListEntry
  * added, imported and exported from here.
  */
 @Composable
-internal fun ListScreen(model: AppViewModel, onAdd: () -> Unit) {
+internal fun ListScreen(model: AppViewModel, onAdd: () -> Unit, onSelect: (ListEntry) -> Unit) {
     val context = LocalContext.current
     val entries = model.entries
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(entries, query) { entries.orEmpty().filter { matches(it, query) } }
-    var chosen by remember { mutableStateOf<ListEntry?>(null) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = screenPadding()) {
         item("title") {
@@ -100,12 +98,11 @@ internal fun ListScreen(model: AppViewModel, onAdd: () -> Unit) {
                     icon = actionIcon(entry.action),
                     iconTint = if (isRejected) colors.error else colors.primary,
                     detail = entryDetails(context, entry, formatDay(entry.date)),
-                    onClick = { chosen = entry },
+                    onClick = { onSelect(entry) },
                 )
             }
         }
     }
-    chosen?.let { entry -> EntrySheet(model, entry, onClose = { chosen = null }) }
     model.importResult?.let { result ->
         ImportDialog(result, onClose = { model.importResult = null })
     }
@@ -184,32 +181,17 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
 }
 
 @Composable
-private fun EntrySheet(model: AppViewModel, entry: ListEntry, onClose: () -> Unit) {
+internal fun EntryActions(model: AppViewModel, entry: ListEntry, onClose: () -> Unit) {
     val context = LocalContext.current
-    ActionSheet(
+    NumberActionDialog(
+        number = entry.target,
         title = entry.target,
         detail = entryDetails(context, entry, formatTime(entry.date)),
+        actions = Action.entries.filter { it != entry.action },
+        labelFor = { stringResource(R.string.change_to, actionLabel(context, it)) },
+        onAction = { model.change(entry, it) },
         onClose = onClose,
-    ) {
-        for (action in Action.entries.filter { it != entry.action }) {
-            ListRow(
-                stringResource(R.string.change_to, actionLabel(context, action)),
-                icon = actionIcon(action),
-                onClick = {
-                    onClose()
-                    model.change(entry, action)
-                },
-            )
-        }
-        ListRow(
-            stringResource(R.string.copy_number),
-            icon = Icons.Rounded.ContentCopy,
-            onClick = {
-                onClose()
-                copyNumber(context, entry.target)
-            },
-        )
-    }
+    )
 }
 
 @Composable

@@ -43,7 +43,7 @@ import tech.extrabox.vibeblocker.R
 
 private val CARD_CORNER = 24.dp
 
-/** A row in a card or a sheet. */
+/** A row in a card or a dialog. */
 @Composable
 internal fun ListRow(
     title: String,

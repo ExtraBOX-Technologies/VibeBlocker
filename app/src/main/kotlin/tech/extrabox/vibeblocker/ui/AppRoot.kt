@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -42,20 +43,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import tech.extrabox.vibeblocker.R
+import tech.extrabox.vibeblocker.list.ListEntry
 
 @Composable
 internal fun AppRoot(model: AppViewModel) {
     val saved = rememberSaveableStateHolder()
     var isAdding by rememberSaveable { mutableStateOf(false) }
+    var chosenCall by remember { mutableStateOf<HistoryRow?>(null) }
+    var chosenEntry by remember { mutableStateOf<ListEntry?>(null) }
+    val onAdd = { isAdding = true }
     AskAtStart()
     BackHandler(enabled = model.tab != Tab.CALLS) { model.tab = Tab.CALLS }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .blockTouchesWhile { chosenCall != null || chosenEntry != null },
+    ) {
         AnimatedContent(
             targetState = model.tab,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -63,8 +75,8 @@ internal fun AppRoot(model: AppViewModel) {
         ) { tab ->
             saved.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    Tab.CALLS -> CallsScreen(model, onAdd = { isAdding = true })
-                    Tab.LIST -> ListScreen(model, onAdd = { isAdding = true })
+                    Tab.CALLS -> CallsScreen(model, onAdd, onSelect = { chosenCall = it })
+                    Tab.LIST -> ListScreen(model, onAdd, onSelect = { chosenEntry = it })
                     Tab.SETTINGS -> SettingsScreen(model)
                 }
             }
@@ -72,8 +84,21 @@ internal fun AppRoot(model: AppViewModel) {
         TopFade()
         TabBar(model, Modifier.align(Alignment.BottomCenter))
     }
+    chosenCall?.let { CallActions(model, it, onClose = { chosenCall = null }) }
+    chosenEntry?.let { EntryActions(model, it, onClose = { chosenEntry = null }) }
     if (isAdding) {
         AddNumberDialog(model, onClose = { isAdding = false })
+    }
+}
+
+// A second touch can reach the activity before Android attaches the dialog window. Read the
+// selection at dispatch time, before the list, switch or tab bar gets that touch.
+internal fun Modifier.blockTouchesWhile(blocked: () -> Boolean): Modifier = pointerInput(blocked) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (blocked()) event.changes.forEach { it.consume() }
+        }
     }
 }
 
