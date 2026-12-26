@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 
 activity = "1.13.0"
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 espresso = "3.7.0"
 iconsExtended = "1.7.8"
 junit4 = "4.13.2"
